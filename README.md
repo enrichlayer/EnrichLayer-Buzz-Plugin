@@ -10,20 +10,20 @@ Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](h
 ## Features
 
 - Person lookup by work email or profile URL: role, company, career history, education, skills and contact details.
-- Company lookup by website or name. Company searches use no credits.
+- Company lookup by website or name, with full company profiles: about, details, headcount and growth, offices, funding, acquisitions, similar companies and recent posts. Company searches use no credits.
 - An Enrich Layer button under messages that mention a work email, a profile URL or a company website.
 - Ask your Buzz agent to enrich a person or a company.
 - A personal history of your lookups. Opening a saved profile again costs nothing.
-- Sharing of person lookups with your Buzz community, on by default.
+- Sharing of person and company lookups with your Buzz community, on by default.
 
 ## How to use it
 
 - Look someone up from the Enrich Layer page in the sidebar. Paste a work email or a profile URL and press Look up. The profile opens in a panel: role, company, career history, education, skills, contact details and recent posts.
-- Look up a company by name or website (for example `Acme` or `acme.com`). Matching companies are listed with their logo, website, industry, size and location, and one opens in a panel. Company searches use no credits.
+- Look up a company by name or website (for example `Acme` or `acme.com`). Matching companies are listed with their logo, website, industry, size and location, and one opens in a panel with the company's full profile. Company searches use no credits.
 - Look up people mentioned in a conversation. A message that contains a work email, a profile URL or a link to a company website gets a small Enrich Layer button under it. Nothing is looked up until you click it.
-- Ask your Buzz agent, for example "enrich jane@acme.com" or "look up the company acme.com". By default Buzz asks you to confirm before the agent spends credits on a person; company lookups are free and need no confirmation.
+- Ask your Buzz agent, for example "enrich jane@acme.com" or "look up the company acme.com". By default Buzz asks you to confirm before the agent spends credits on a person; company lookups need no confirmation.
 - Keep a personal history of your lookups, people and companies. Opening someone you already looked up costs nothing.
-- Share person lookups with your Buzz community (on by default; you can turn it off in Settings). Company lookups are free and stay in your own history. Teammates then reuse each other's lookups instead of paying for them again.
+- Share person and company lookups with your Buzz community (on by default; you can turn it off in Settings). Teammates then reuse each other's lookups instead of paying for them again.
 
 ## Install
 
