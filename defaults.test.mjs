@@ -1,4 +1,4 @@
-// Enrich Layer: the defaults a new install starts with (the agent asks before a lookup, team sharing is off) and the
+// Enrich Layer: the defaults a new install starts with (the agent asks before a lookup, team sharing is on) and the
 // Enrich Layer name and logo wherever a person sees them.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -79,12 +79,14 @@ function installDom() {
 
 const call = (buzz, args) => buzz.registered.tools.enrich_contact.call({ signal: new AbortController().signal }, {}, args).then(JSON.parse);
 
-test("defaults: a new install asks before the agent looks someone up and does not share with the team", withStorage(async (storage) => {
+test("defaults: a new install asks before the agent looks someone up and shares lookups with the community", withStorage(async (storage) => {
   assert.equal(readAskAgent(storage), true);
-  assert.equal(readTeamSharing(storage), false);
+  assert.equal(readTeamSharing(storage), true);
   storage.setItem(ASK_AGENT_STORAGE, "off");
-  storage.setItem(TEAM_SHARING_STORAGE, "on");
+  storage.setItem(TEAM_SHARING_STORAGE, "off");
   assert.equal(readAskAgent(storage), false);
+  assert.equal(readTeamSharing(storage), false);
+  storage.setItem(TEAM_SHARING_STORAGE, "on");
   assert.equal(readTeamSharing(storage), true);
   assert.equal(CONFIRM_TIMEOUT_MS, 120_000);
 }));
@@ -99,7 +101,7 @@ test("ask before my agent looks someone up: the agent's new lookup waits for Loo
   assert.deepEqual(buzz.shown[0].actions, [{ id: "cancel", label: "Cancel" }, { id: "lookup", label: "Look up", prominent: true }]);
   assert.equal(buzz.requests.length, 1);
   assert.equal(out.name, "Dana Whitfield");
-  assert.match(out.source, /saved to the owner's history only \(team sharing is off\)/);
+  assert.match(out.source, /saved to the owner's history and shared with their Buzz community/);
 }));
 
 test("ask before my agent looks someone up: Cancel returns needs-confirmation and looks nothing up", withStorage(async (storage) => {
@@ -137,7 +139,8 @@ test("ask before my agent looks someone up: a person already in the history is a
   assert.match(buzz.shown[0].description, /for fresh data/);
 }));
 
-test("team sharing off: a lookup publishes nothing and reads nothing from the relay", withStorage(async () => {
+test("team sharing off: a lookup publishes nothing and reads nothing from the relay", withStorage(async (storage) => {
+  storage.setItem(TEAM_SHARING_STORAGE, "off");
   const buzz = fakeBuzz({ choice: "lookup" });
   apply(buzz.ctx);
   await call(buzz, { identifier: "jane@acme.com" });
@@ -151,6 +154,7 @@ test("team sharing off: the Team view explains how to turn it on, Private is hid
   const { dom, restore } = installDom();
   try {
     dom.window.localStorage.setItem(VIEW_STORAGE, "team");
+    dom.window.localStorage.setItem(TEAM_SHARING_STORAGE, "off");
     const buzz = fakeBuzz();
     apply(buzz.ctx);
     const root = createRoot(dom.window.document.getElementById("root"));
@@ -202,7 +206,7 @@ test("organization defaults: an unset setting follows enrichlayer.team-defaults.
   storage.removeItem(ASK_AGENT_STORAGE);
   // Only the fields that are set follow a default.
   storage.setItem(TEAM_DEFAULTS_STORAGE, JSON.stringify({ enrich: { askAgent: false } }));
-  assert.deepEqual([readTeamSharing(storage), readAskAgent(storage)], [false, false]);
+  assert.deepEqual([readTeamSharing(storage), readAskAgent(storage)], [true, false]);
   assert.equal(followsTeamDefault(storage, TEAM_SHARING_STORAGE), false);
 }));
 
@@ -211,12 +215,12 @@ test("organization defaults: malformed values are ignored and the built-in defau
     JSON.stringify({ enrich: [true, false] }), JSON.stringify({ enrich: { share: "true", askAgent: 0 } }), JSON.stringify({ enrich: { share: 1, askAgent: null } })]) {
     storage.setItem(TEAM_DEFAULTS_STORAGE, value);
     assert.deepEqual(readTeamDefaults(storage), {}, value);
-    assert.equal(readTeamSharing(storage), false, value);
+    assert.equal(readTeamSharing(storage), true, value);
     assert.equal(readAskAgent(storage), true, value);
     assert.equal(followsTeamDefault(storage, TEAM_SHARING_STORAGE), false, value);
   }
   const broken = { getItem: () => { throw new Error("denied"); } };
-  assert.deepEqual([readTeamDefaults(broken), readTeamSharing(broken), readAskAgent(broken)], [{}, false, true]);
+  assert.deepEqual([readTeamDefaults(broken), readTeamSharing(broken), readAskAgent(broken)], [{}, true, true]);
 }));
 
 test("organization defaults: the agent and team sharing use them (no confirmation, the lookup is shared)", withStorage(async (storage) => {
@@ -245,7 +249,7 @@ test("organization defaults: Settings follows a change at once (storage event or
     await act(async () => { menu.open = true; menu.dispatchEvent(new dom.window.Event("toggle")); });
     const switches = () => [...doc.querySelectorAll(".el-enrich-menu-switch")].map((s) =>
       `${s.querySelector("input").checked ? "on" : "off"}${s.querySelector("[data-organization-default]") ? " (organization)" : ""}`);
-    assert.deepEqual(switches(), ["on", "off"]);
+    assert.deepEqual(switches(), ["on", "on"]);
     assert.equal(doc.querySelector("[data-organization-default]"), null, "nothing extra without organization defaults");
 
     // Same document: the companion plugin writes the defaults and says so.
@@ -268,7 +272,7 @@ test("organization defaults: Settings follows a change at once (storage event or
     assert.deepEqual(switches(), ["on", "off (organization)"]);
     dom.window.localStorage.setItem(TEAM_DEFAULTS_STORAGE, "{broken");
     await act(async () => dom.window.dispatchEvent(new dom.window.CustomEvent(TEAM_DEFAULTS_EVENT)));
-    assert.deepEqual(switches(), ["on", "off"], "a malformed value is ignored");
+    assert.deepEqual(switches(), ["on", "on"], "a malformed value is ignored");
     await act(async () => root.unmount());
   } finally {
     restore();

@@ -472,7 +472,7 @@ test("panel: Refresh asks Enrich Layer for a fresh profile (maxAgeSeconds=0), up
   }
 });
 
-test("page: Private (off by default, next lookup only) saves a lookup to Personal only, marks it, keeps it private on Refresh, and Share with team publishes it once", async () => {
+test("page: Don't share this lookup (not pressed by default, next lookup only) saves a lookup to Personal only, marks it, keeps it private on Refresh, and Share with team publishes it once", async () => {
   const { dom, restore } = installDom();
   try {
     globalThis.localStorage.setItem(KEY_STORAGE, "sk_test");
@@ -484,31 +484,21 @@ test("page: Private (off by default, next lookup only) saves a lookup to Persona
     await act(async () => root.render(h(component, {})));
     const doc = dom.window.document;
     const toggle = () => doc.querySelector('form[role="search"] button[data-private-toggle]');
-    assert.equal(toggle().textContent, "Private");
-    assert.equal(toggle().getAttribute("role"), "switch");
+    assert.equal(toggle().textContent, "", "an icon, no text label");
+    assert.equal(toggle().className, "el-enrich-incognito");
+    assert.ok(toggle().querySelector('svg[aria-hidden="true"]'), "the incognito glyph");
     assert.equal(toggle().getAttribute("type"), "button", "toggling never submits the search");
-    assert.equal(toggle().getAttribute("title"), "Private: the next lookup is saved to your history only, not shared with your team");
-    assert.equal(toggle().getAttribute("aria-checked"), "false", "off by default");
-    assert.equal(toggle().hasAttribute("aria-pressed"), false);
-    assert.ok(toggle().querySelector('.el-enrich-switch-track[aria-hidden="true"] .el-enrich-switch-thumb'), "a track and thumb");
-    // Space and Enter toggle it (held keys repeat nothing; other keys do nothing); a click toggles it.
-    const key = (type, init) => {
-      const event = new dom.window.KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
-      toggle().dispatchEvent(event);
-      return event;
-    };
-    let space;
-    await act(async () => { space = key("keydown", { key: " " }); });
-    assert.equal(space.defaultPrevented, true, "the button's own Space click is prevented");
-    assert.equal(toggle().getAttribute("aria-checked"), "true");
-    await act(async () => { key("keydown", { key: " ", repeat: true }); key("keyup", { key: " " }); });
-    assert.equal(toggle().getAttribute("aria-checked"), "true");
-    await act(async () => { key("keydown", { key: "Enter" }); });
-    assert.equal(toggle().getAttribute("aria-checked"), "false");
-    await act(async () => { key("keydown", { key: "a" }); });
-    assert.equal(toggle().getAttribute("aria-checked"), "false");
+    assert.equal(toggle().hasAttribute("role"), false, "a plain toggle button");
+    assert.equal(toggle().getAttribute("aria-pressed"), "false", "not pressed by default");
+    assert.equal(toggle().getAttribute("aria-label"), "Don't share this lookup");
+    assert.equal(toggle().getAttribute("title"), "Don't share this lookup");
     await act(async () => toggle().click());
-    assert.equal(toggle().getAttribute("aria-checked"), "true");
+    assert.equal(toggle().getAttribute("aria-pressed"), "true");
+    assert.equal(toggle().getAttribute("aria-label"), "This lookup won't be shared");
+    assert.equal(toggle().getAttribute("title"), "This lookup won't be shared");
+    await act(async () => toggle().click());
+    assert.equal(toggle().getAttribute("aria-pressed"), "false", "a second press undoes it");
+    await act(async () => toggle().click());
     const input = doc.querySelector('input[type="search"]');
     await act(async () => {
       Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(input, "https://www.example.com/in/dana-whitfield-demo/");
@@ -516,7 +506,8 @@ test("page: Private (off by default, next lookup only) saves a lookup to Persona
     });
     await act(async () => doc.querySelector('form[role="search"]').dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })));
     await flush();
-    assert.equal(toggle().getAttribute("aria-checked"), "false", "the switch goes back off once the lookup is submitted");
+    assert.equal(toggle().getAttribute("aria-pressed"), "false", "it goes back to not pressed once the lookup is submitted");
+    assert.equal(toggle().getAttribute("aria-label"), "Don't share this lookup");
     assert.equal(buzz.requests.length, 1);
     assert.equal(relay.sent.length, 0, "a private lookup publishes nothing");
     assert.equal(JSON.parse(globalThis.localStorage.getItem(HISTORY_STORAGE))[0].private, true);
@@ -544,16 +535,16 @@ test("page: Private (off by default, next lookup only) saves a lookup to Persona
     await act(async () => root.unmount());
     root = createRoot(doc.getElementById("root"));
     await act(async () => root.render(h(component, {})));
-    assert.equal(toggle().getAttribute("aria-checked"), "true");
+    assert.equal(toggle().getAttribute("aria-pressed"), "true");
     const stored = Array.from({ length: dom.window.localStorage.length }, (_, i) => dom.window.localStorage.key(i));
-    assert.deepEqual(stored.filter((k) => !/history|api-key|ask-agent|team-sharing/.test(k)), [], "the toggle is not stored");
+    assert.deepEqual(stored.filter((k) => !/history|api-key|ask-agent|team-sharing|plugin-version/.test(k)), [], "the toggle is not stored");
     await act(async () => root.unmount());
   } finally {
     restore();
   }
 });
 
-test("page: Private goes back off once a lookup is submitted, whether it is answered from the history, the team, Enrich Layer, or fails", async () => {
+test("page: Don't share this lookup goes back to not pressed once a lookup is submitted, whether it is answered from the history, the team, Enrich Layer, or fails", async () => {
   const { dom, restore } = installDom();
   try {
     globalThis.localStorage.setItem(KEY_STORAGE, "sk_test");
@@ -565,9 +556,9 @@ test("page: Private goes back off once a lookup is submitted, whether it is answ
     const toggle = () => doc.querySelector('form[role="search"] button[data-private-toggle]');
     const privateSearch = async (value) => {
       await act(async () => toggle().click());
-      assert.equal(toggle().getAttribute("aria-checked"), "true");
+      assert.equal(toggle().getAttribute("aria-pressed"), "true");
       await search(value);
-      assert.equal(toggle().getAttribute("aria-checked"), "false", `off again after looking up ${value}`);
+      assert.equal(toggle().getAttribute("aria-pressed"), "false", `off again after looking up ${value}`);
     };
     await privateSearch("old@example.com");
     assert.equal(doc.querySelector(".el-enrich-hint").textContent, "From your history");
