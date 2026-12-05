@@ -5,9 +5,18 @@
 
 # Enrich Layer for Buzz
 
-An Enrich Layer integration for [Buzz](https://github.com/block/buzz-app), Block's chat app. Look up a person by work email or profile URL, or a company by name or website, without leaving Buzz.
+Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](https://github.com/block/buzz-app), Block's chat app. Do a person lookup by work email or profile URL, or a company lookup by website or name, and read the result in a panel without leaving the conversation.
 
-## What you can do
+## Features
+
+- Person lookup by work email or profile URL: role, company, career history, education, skills and contact details.
+- Company lookup by website or name. Company searches use no credits.
+- An Enrich Layer button under messages that mention a work email, a profile URL or a company website.
+- Ask your Buzz agent to enrich a person or a company.
+- A personal history of your lookups. Opening a saved profile again costs nothing.
+- Optional sharing of person lookups with your Buzz community.
+
+## How to use it
 
 - Look someone up from the Enrich Layer page in the sidebar. Paste a work email or a profile URL and press Look up. The profile opens in a panel: role, company, career history, education, skills, contact details and recent posts.
 - Look up a company by name or website (for example `Acme` or `acme.com`). Matching companies are listed with their logo, website, industry, size and location, and one opens in a panel. Company searches use no credits.
@@ -23,7 +32,7 @@ Once Enrich Layer is listed in Buzz's plugin directory, add it from there.
 Until then, add it from GitHub. In Buzz, go to Settings, then Plugins, then Add. Choose a Git repository and enter:
 
 ```
-https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin
+https://github.com/enrichlayer/EnrichLayer-Buzz-Plugin
 ```
 
 with the branch `main`. Buzz shows what the plugin asks for before it installs. The only access it asks for is network requests to `https://api.enrichlayer.com`.
@@ -74,7 +83,7 @@ npm test
 
 ## Support
 
-For problems with the plugin, [open an issue](https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin/issues). For your Enrich Layer account or credits, email support@enrichlayer.com.
+For problems with the plugin, [open an issue](https://github.com/enrichlayer/EnrichLayer-Buzz-Plugin/issues). For your Enrich Layer account or credits, email support@enrichlayer.com.
 
 ## License
 

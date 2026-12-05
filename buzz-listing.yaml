@@ -1,9 +1,10 @@
-tagline: Look up people by work email or profile URL, and companies by name or website, with Enrich Layer
+tagline: Contact and company enrichment in Buzz. Look up people by work email and companies by website
 description: |
-  An Enrich Layer integration for Buzz. Look up a person by work email or
-  profile URL, or a company by name or website, from the Enrich Layer page,
-  the button under a message that mentions someone, or your Buzz agent. Profiles open in a panel and
-  are kept in your personal history, so opening someone again costs nothing.
+  Enrich Layer for Buzz adds contact enrichment and company enrichment to
+  Buzz. Do a person lookup by work email or profile URL, or a company lookup
+  by website or name, from the Enrich Layer page, the button under a message
+  that mentions someone, or your Buzz agent. Profiles open in a panel and are
+  kept in your personal history, so opening someone again costs nothing.
 
   Person lookups use your own Enrich Layer API key and credits; company
   searches are free. The key and your
@@ -15,7 +16,7 @@ description: |
   [Terms of Use](https://enrichlayer.com/terms-of-use) and
   [Privacy Policy](https://enrichlayer.com/privacy-policy).
 category: developer-tools-and-integrations
-tags: [contacts, enrichment, people, companies]
+tags: [contact-enrichment, company-enrichment, data-enrichment, people-search, company-search, email-lookup, sales-intelligence, prospecting]
 setup:
   - title: Get an API key
     detail: Sign up at enrichlayer.com and copy your Enrich Layer API key from the dashboard.
@@ -24,5 +25,5 @@ setup:
   - title: Look someone up
     detail: Paste a work email, a profile URL or a company name or website and press Look up, or ask your agent to enrich someone.
 links:
-  docs: https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin#readme
-  support: https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin/issues
+  docs: https://github.com/enrichlayer/EnrichLayer-Buzz-Plugin#readme
+  support: https://github.com/enrichlayer/EnrichLayer-Buzz-Plugin/issues
