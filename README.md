@@ -78,21 +78,20 @@ Each lookup calls the Enrich Layer API, which is covered by the Enrich Layer [Te
 
 ## Development
 
-The plugin is `manifest.json` and `plugin.js`, loaded by Buzz as they are. There is no build step. To run the tests (Node 22 or later):
+The source is TypeScript in `src/`. `npm run build` compiles it into `plugin.js`, the single file Buzz loads; `plugin.js` is committed and must match what `src/` builds to. To build and run the tests (Node 22 or later):
 
 ```sh
 npm install
+npm run build
 npm test
 ```
 
-## Support
-
-For problems with the plugin, [open an issue](https://github.com/enrichlayer/EnrichLayer-Buzz-Plugin/issues). For your Enrich Layer account or credits, email support@enrichlayer.com.
+`npm run typecheck` checks the types under strict settings.
 
 ## License
 
 Copyright 2026 Vertical Int, Inc. Licensed under the [PolyForm Internal Use License 1.0.0](LICENSE).
 
-The Work Sans font embedded in `plugin.js` is licensed separately under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
+The Work Sans font embedded in `plugin.js` is licensed separately under the SIL Open Font License 1.1 (`fonts/OFL.txt`). The Buzz plugin SDK types in `vendor/` come from Block's [buzz-plugins](https://github.com/block/buzz-plugins) template and are licensed under the Apache License 2.0.
 
 Buzz is a trademark of Block, Inc. Enrich Layer is not affiliated with Block.
