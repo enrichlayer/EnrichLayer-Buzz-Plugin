@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/enrich-layer-logotype-white.svg">
-  <img src="assets/enrich-layer-logotype.svg" alt="Enrich Layer" height="48">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/enrich-layer-plus-buzz-white.svg">
+  <img src="assets/enrich-layer-plus-buzz.svg" alt="Enrich Layer + Buzz" height="48">
 </picture>
 
 # Enrich Layer for Buzz
@@ -14,7 +14,7 @@ Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](h
 - An Enrich Layer button under messages that mention a work email, a profile URL or a company website.
 - Ask your Buzz agent to enrich a person or a company.
 - A personal history of your lookups. Opening a saved profile again costs nothing.
-- Optional sharing of person lookups with your Buzz community.
+- Sharing of person lookups with your Buzz community, on by default.
 
 ## How to use it
 
@@ -23,7 +23,7 @@ Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](h
 - Look up people mentioned in a conversation. A message that contains a work email, a profile URL or a link to a company website gets a small Enrich Layer button under it. Nothing is looked up until you click it.
 - Ask your Buzz agent, for example "enrich jane@acme.com" or "look up the company acme.com". By default Buzz asks you to confirm before the agent spends credits on a person; company lookups are free and need no confirmation.
 - Keep a personal history of your lookups, people and companies. Opening someone you already looked up costs nothing.
-- Share person lookups with your Buzz community, if you turn it on. Company lookups are free and stay in your own history. Teammates then reuse each other's lookups instead of paying for them again.
+- Share person lookups with your Buzz community (on by default; you can turn it off in Settings). Company lookups are free and stay in your own history. Teammates then reuse each other's lookups instead of paying for them again.
 
 ## Install
 
@@ -42,9 +42,11 @@ with the branch `main`. Buzz shows what the plugin asks for before it installs. 
 1. Sign up at [enrichlayer.com](https://enrichlayer.com) and copy your API key from the dashboard.
 2. In Buzz, open Enrich Layer in the sidebar and paste the key into the card at the top of the page.
 
-Want 300 more free credits? Email charlesc at enrichlayer dot com from your new account.
-
 To change or remove the key later, use Settings on the Enrich Layer page.
+
+## 300 free credits for new accounts
+
+Just signed up? Email charlesc at enrichlayer dot com from your new account and we'll add 300 free credits. This applies to new accounts only.
 
 ## Credits
 
@@ -56,7 +58,7 @@ Open Settings on the Enrich Layer page.
 
 - **Enrich Layer API key.** Replace or remove your key.
 - **Ask before my agent looks someone up.** On by default. When your agent wants to look up someone new, Buzz shows a notice and the lookup runs only if you choose Look up. People already in your history are answered without asking.
-- **Share lookups with my community.** Off by default. See below.
+- **Share lookups with my community.** On by default. See below.
 - **History.** Clear your history on this computer.
 
 Your organization can choose the starting values of Ask before my agent looks someone up and Share lookups with my community. Until you change one of them yourself, it follows your organization's choice and shows "Set by your organization".
@@ -65,8 +67,8 @@ Your organization can choose the starting values of Ask before my agent looks so
 
 - Lookups go to `https://api.enrichlayer.com` and nowhere else, through Buzz. The request carries your API key and the email, profile URL or company you looked up.
 - Your API key, your settings and your history stay in Buzz's local storage on this computer. They are not synced.
-- With sharing off, nothing is published to your Buzz community.
-- With sharing on, each lookup is published to your Buzz community through its relay: the email or profile URL you looked up, who looked it up and when, and the profile without its email addresses, phone numbers and posts. Those three stay in your own history and are never shared. To keep a single lookup to yourself, turn on Private before you look it up.
+- Sharing is on by default: each lookup is published to your Buzz community through its relay: the email or profile URL you looked up, who looked it up and when, and the profile without its email addresses, phone numbers and posts. Those three stay in your own history and are never shared. To keep a single lookup to yourself, press Don't share this lookup (the incognito button next to Look up) before you look it up.
+- With sharing turned off in Settings, nothing is published to your Buzz community.
 
 ## Terms and privacy
 
@@ -92,3 +94,5 @@ For problems with the plugin, [open an issue](https://github.com/enrichlayer/Enr
 Copyright 2026 Vertical Int, Inc. Licensed under the [PolyForm Internal Use License 1.0.0](LICENSE).
 
 The Work Sans font embedded in `plugin.js` is licensed separately under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
+
+Buzz is a trademark of Block, Inc. Enrich Layer is not affiliated with Block.

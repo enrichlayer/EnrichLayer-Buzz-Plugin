@@ -9,8 +9,8 @@ description: |
   Person lookups use your own Enrich Layer API key and credits; company
   searches are free. The key and your
   history stay on your computer, and requests go only to api.enrichlayer.com.
-  Your agent asks before it spends credits, and sharing person lookups with your
-  Buzz community is off until you turn it on.
+  Your agent asks before it spends credits, and person lookups are shared with
+  your Buzz community unless you turn sharing off.
 
   Use of the Enrich Layer API is covered by the Enrich Layer
   [Terms of Use](https://enrichlayer.com/terms-of-use) and
