@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import React from "react";
 import { act } from "react";
-import { apply, ASK_AGENT_STORAGE, ENRICH_CSS, HISTORY_STORAGE, KEY_STORAGE, PRIVACY_URL, TEAM_SHARING_STORAGE, TERMS_URL } from "./plugin.js";
+import { apply, ASK_AGENT_STORAGE, COMPANY_HISTORY_STORAGE, ENRICH_CSS, HISTORY_STORAGE, KEY_STORAGE, PRIVACY_URL, TEAM_SHARING_STORAGE, TERMS_URL, VIEW_STORAGE } from "./plugin.js";
 // This suite covers team sharing on and the agent without confirmation; defaults.test.mjs covers the defaults.
 
 // react-dom decides at load time whether a DOM exists (and how to listen for input), so it loads with one present.
@@ -178,7 +178,7 @@ test("page: search adds to the top of the history and opens the profile in the p
     assert.equal(toolbar.querySelector('form[role="search"] button[type="submit"]').textContent, "Look up");
     assert.equal(toolbar.querySelector("details.el-enrich-menu > summary").textContent, "Settings");
     assert.equal(doc.querySelector(".el-enrich-caption h2").textContent, "History · 1");
-    assert.deepEqual([...doc.querySelectorAll(".el-enrich-list-head span")].map((n) => n.textContent), ["", "Name", "Title", "Company", "Profile or email", "Looked up"]);
+    assert.deepEqual([...doc.querySelectorAll(".el-enrich-list-head span")].map((n) => n.textContent), ["", "Name", "Title or website", "Company or size", "Profile, email or location", "Looked up"]);
     assert.deepEqual([...doc.querySelector(".el-enrich-item").children].map((n) => n.className.split(" ")[0]),
       ["el-enrich-avatar", "el-enrich-name", "el-enrich-headline", "el-enrich-company", "el-enrich-id", "el-enrich-time"]);
     const input = doc.querySelector('input[type="search"]');
@@ -306,6 +306,60 @@ test("page and agent: a 409 shows a plain message, no cached-profile button and 
   }
 });
 
+test("page: the Personal history filter is All (people and companies by time, each marked), People or Companies, and is remembered", async () => {
+  const { dom, restore } = installDom();
+  try {
+    const now = Date.now();
+    const person = (value, name, at) => ({ key: `email:${value}`, kind: "email", value, label: value, at, sections: "all", profile: { fullName: name } });
+    globalThis.localStorage.setItem(KEY_STORAGE, "sk_test");
+    globalThis.localStorage.setItem(HISTORY_STORAGE, JSON.stringify([person("new@example.com", "Newest Person", now - 60_000), person("old@example.com", "Oldest Person", now - 3 * 60_000)]));
+    globalThis.localStorage.setItem(COMPANY_HISTORY_STORAGE, JSON.stringify([{ key: "company:northwind.example", at: now - 2 * 60_000, company: { name: "Northwind", domain: "northwind.example" } }]));
+    const render = async () => {
+      const buzz = fakeBuzz();
+      apply(buzz.ctx);
+      const root = createRoot(dom.window.document.getElementById("root"));
+      await act(async () => root.render(h(buzz.registered.pages[0].component, {})));
+      return root;
+    };
+    const doc = dom.window.document;
+    const filter = () => [...doc.querySelectorAll("[data-kind-filter] button")].map((b) => `${b.textContent}:${b.getAttribute("aria-pressed")}`);
+    const rows = () => [...doc.querySelectorAll(".el-enrich-list .el-enrich-name")].map((n) => `${n.getAttribute("data-kind-marker") ?? "-"} ${n.textContent}`);
+    const choose = (kind) => act(async () => doc.querySelector(`[data-kind-filter] button[data-kind="${kind}"]`).click());
+    let root = await render();
+    assert.deepEqual(filter(), ["All:true", "People:false", "Companies:false"]);
+    assert.equal(doc.querySelector(".el-enrich-caption h2").textContent, "History · 3");
+    assert.deepEqual(rows(), ["Person Newest Person", "Company Northwind", "Person Oldest Person"], "one list, newest first, each row marked");
+    assert.match(ENRICH_CSS, /\.el-enrich-name\[data-kind-marker\]::before \{ content: attr\(data-kind-marker\)/);
+    await choose("people");
+    assert.deepEqual(filter(), ["All:false", "People:true", "Companies:false"]);
+    assert.deepEqual(rows(), ["- Newest Person", "- Oldest Person"]);
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem(VIEW_STORAGE)), { view: "personal", kind: "people" });
+    await choose("companies");
+    assert.deepEqual(rows(), ["- Northwind"]);
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem(VIEW_STORAGE)), { view: "personal", kind: "companies" });
+    await act(async () => doc.querySelector('.el-enrich-segmented button[data-view="team"]').click());
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem(VIEW_STORAGE)), { view: "team", kind: "companies" });
+    await act(async () => doc.querySelector('.el-enrich-segmented button[data-view="personal"]').click());
+    await act(async () => root.unmount());
+    // A new page opens on the filter last chosen.
+    root = await render();
+    assert.deepEqual(filter(), ["All:false", "People:false", "Companies:true"]);
+    await choose("all");
+    assert.deepEqual(JSON.parse(globalThis.localStorage.getItem(VIEW_STORAGE)), { view: "personal", kind: "all" });
+    await act(async () => root.unmount());
+    // The plain "personal" or "team" earlier versions stored still opens that view, on All; anything unreadable is Personal, All.
+    for (const [stored, view] of [["team", "team"], ["personal", "personal"], ["{not json", "personal"], [JSON.stringify({ view: "nowhere", kind: "everything" }), "personal"]]) {
+      globalThis.localStorage.setItem(VIEW_STORAGE, stored);
+      root = await render();
+      assert.equal(doc.querySelector(`.el-enrich-segmented button[data-view="${view}"]`).getAttribute("aria-pressed"), "true", stored);
+      if (view === "personal") assert.deepEqual(filter(), ["All:true", "People:false", "Companies:false"], stored);
+      await act(async () => root.unmount());
+    }
+  } finally {
+    restore();
+  }
+});
+
 test("styles: the page is full width and the search field has one focus ring", () => {
   const rule = (selector) => ENRICH_CSS.split("\n").find((line) => line.includes(selector)) ?? "";
   assert.match(rule(".el-enrich-page {"), /width: 100%/);
@@ -348,7 +402,7 @@ test("page: a company name or website searches companies (no credits), lists the
     assert.equal(buzz.requests.at(-1).url, "https://api.enrichlayer.com/v3/company/search?q=Northwind");
     const results = () => [...doc.querySelectorAll("[data-company-results] [data-company-row]")].map((n) => n.getAttribute("data-company-row"));
     assert.deepEqual(results(), ["northwind.example", "labs.example", "other.example"]);
-    assert.deepEqual([...doc.querySelectorAll("[data-kind-filter] button")].map((b) => `${b.textContent}:${b.getAttribute("aria-pressed")}`), ["People:false", "Companies:true"]);
+    assert.deepEqual([...doc.querySelectorAll("[data-kind-filter] button")].map((b) => `${b.textContent}:${b.getAttribute("aria-pressed")}`), ["All:false", "People:false", "Companies:true"]);
     // A website: searched by its main name, only its domain kept, the exact match first and opened at once.
     assert.equal(await search("https://www.northwind.example/about"), "Website · northwind.example · no credits");
     assert.equal(new URL(buzz.requests.at(-1).url).searchParams.get("q"), "northwind");

@@ -59,6 +59,8 @@ Open Settings on the Enrich Layer page.
 - **Share lookups with my community.** Off by default. See below.
 - **History.** Clear your history on this computer.
 
+Your organization can choose the starting values of Ask before my agent looks someone up and Share lookups with my community. Until you change one of them yourself, it follows your organization's choice and shows "Set by your organization".
+
 ## What is sent where
 
 - Lookups go to `https://api.enrichlayer.com` and nowhere else, through Buzz. The request carries your API key and the email, profile URL or company you looked up.

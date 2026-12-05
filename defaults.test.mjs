@@ -7,8 +7,8 @@ import { JSDOM } from "jsdom";
 import React from "react";
 import { act } from "react";
 import {
-  apply, ASK_AGENT_STORAGE, CONFIRM_TIMEOUT_MS, HISTORY_STORAGE, KEY_STORAGE, PAGE_ICON, TEAM_KIND, TEAM_SHARING_STORAGE, VIEW_STORAGE,
-  readAskAgent, readTeamSharing,
+  apply, ASK_AGENT_STORAGE, CONFIRM_TIMEOUT_MS, HISTORY_STORAGE, KEY_STORAGE, PAGE_ICON, TEAM_DEFAULTS_EVENT, TEAM_DEFAULTS_STORAGE, TEAM_KIND,
+  TEAM_SHARING_STORAGE, VIEW_STORAGE, followsTeamDefault, readAskAgent, readTeamDefaults, readTeamSharing,
 } from "./plugin.js";
 
 {
@@ -177,6 +177,98 @@ test("team sharing off: the Team view explains how to turn it on, Private is hid
     assert.ok(buzz.reads.length > 0, "the Team view reads the community's lookups once sharing is on");
     await act(async () => switches[0].querySelector("input").click());
     assert.equal(dom.window.localStorage.getItem(ASK_AGENT_STORAGE), "off");
+    await act(async () => root.unmount());
+  } finally {
+    restore();
+  }
+});
+
+test("organization defaults: an unset setting follows enrichlayer.team-defaults.v1, a person's own choice always wins", withStorage(async (storage) => {
+  assert.equal(TEAM_DEFAULTS_STORAGE, "enrichlayer.team-defaults.v1");
+  storage.setItem(TEAM_DEFAULTS_STORAGE, JSON.stringify({ enrich: { share: true, askAgent: false } }));
+  assert.deepEqual(readTeamDefaults(storage), { share: true, askAgent: false });
+  assert.equal(readTeamSharing(storage), true);
+  assert.equal(readAskAgent(storage), false);
+  assert.equal(followsTeamDefault(storage, TEAM_SHARING_STORAGE), true);
+  assert.equal(followsTeamDefault(storage, ASK_AGENT_STORAGE), true);
+  // An explicit choice, even one equal to the built-in default, wins over the organization's.
+  storage.setItem(TEAM_SHARING_STORAGE, "off");
+  storage.setItem(ASK_AGENT_STORAGE, "on");
+  assert.equal(readTeamSharing(storage), false);
+  assert.equal(readAskAgent(storage), true);
+  assert.equal(followsTeamDefault(storage, TEAM_SHARING_STORAGE), false);
+  assert.equal(followsTeamDefault(storage, ASK_AGENT_STORAGE), false);
+  storage.removeItem(TEAM_SHARING_STORAGE);
+  storage.removeItem(ASK_AGENT_STORAGE);
+  // Only the fields that are set follow a default.
+  storage.setItem(TEAM_DEFAULTS_STORAGE, JSON.stringify({ enrich: { askAgent: false } }));
+  assert.deepEqual([readTeamSharing(storage), readAskAgent(storage)], [false, false]);
+  assert.equal(followsTeamDefault(storage, TEAM_SHARING_STORAGE), false);
+}));
+
+test("organization defaults: malformed values are ignored and the built-in defaults apply", withStorage(async (storage) => {
+  for (const value of ["not json", "null", "true", "[]", "\"on\"", JSON.stringify({ share: true }), JSON.stringify({ enrich: "share" }), JSON.stringify({ enrich: null }),
+    JSON.stringify({ enrich: [true, false] }), JSON.stringify({ enrich: { share: "true", askAgent: 0 } }), JSON.stringify({ enrich: { share: 1, askAgent: null } })]) {
+    storage.setItem(TEAM_DEFAULTS_STORAGE, value);
+    assert.deepEqual(readTeamDefaults(storage), {}, value);
+    assert.equal(readTeamSharing(storage), false, value);
+    assert.equal(readAskAgent(storage), true, value);
+    assert.equal(followsTeamDefault(storage, TEAM_SHARING_STORAGE), false, value);
+  }
+  const broken = { getItem: () => { throw new Error("denied"); } };
+  assert.deepEqual([readTeamDefaults(broken), readTeamSharing(broken), readAskAgent(broken)], [{}, false, true]);
+}));
+
+test("organization defaults: the agent and team sharing use them (no confirmation, the lookup is shared)", withStorage(async (storage) => {
+  storage.setItem(TEAM_DEFAULTS_STORAGE, JSON.stringify({ enrich: { share: true, askAgent: false } }));
+  const buzz = fakeBuzz({ choice: "cancel" });
+  apply(buzz.ctx);
+  const out = await call(buzz, { identifier: "jane@acme.com" });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(buzz.shown.length, 0, "the organization turned asking off");
+  assert.equal(out.name, "Dana Whitfield");
+  assert.ok(buzz.sent.length > 0, "the organization turned sharing on");
+  assert.equal(storage.getItem(TEAM_SHARING_STORAGE), null, "a default is never stored as the person's choice");
+  assert.equal(storage.getItem(ASK_AGENT_STORAGE), null);
+}));
+
+test("organization defaults: Settings follows a change at once (storage event or enrichlayer.team-defaults), until the person chooses", async () => {
+  const { dom, restore } = installDom();
+  try {
+    assert.equal(TEAM_DEFAULTS_EVENT, "enrichlayer.team-defaults");
+    const buzz = fakeBuzz();
+    apply(buzz.ctx);
+    const root = createRoot(dom.window.document.getElementById("root"));
+    await act(async () => root.render(h(buzz.registered.pages[0].component, {})));
+    const doc = dom.window.document;
+    const menu = doc.querySelector("details.el-enrich-menu");
+    await act(async () => { menu.open = true; menu.dispatchEvent(new dom.window.Event("toggle")); });
+    const switches = () => [...doc.querySelectorAll(".el-enrich-menu-switch")].map((s) =>
+      `${s.querySelector("input").checked ? "on" : "off"}${s.querySelector("[data-organization-default]") ? " (organization)" : ""}`);
+    assert.deepEqual(switches(), ["on", "off"]);
+    assert.equal(doc.querySelector("[data-organization-default]"), null, "nothing extra without organization defaults");
+
+    // Same document: the companion plugin writes the defaults and says so.
+    dom.window.localStorage.setItem(TEAM_DEFAULTS_STORAGE, JSON.stringify({ enrich: { share: true, askAgent: false } }));
+    await act(async () => dom.window.dispatchEvent(new dom.window.CustomEvent(TEAM_DEFAULTS_EVENT)));
+    await flush();
+    assert.deepEqual(switches(), ["off (organization)", "on (organization)"]);
+    assert.equal(doc.querySelector("[data-organization-default]").textContent, "Set by your organization");
+    assert.ok(doc.querySelector("[data-private-toggle]"), "sharing is on, so Private is offered");
+
+    // Another document: the window storage event.
+    dom.window.localStorage.setItem(TEAM_DEFAULTS_STORAGE, JSON.stringify({ enrich: { share: false, askAgent: false } }));
+    await act(async () => dom.window.dispatchEvent(new dom.window.StorageEvent("storage", { key: TEAM_DEFAULTS_STORAGE })));
+    assert.deepEqual(switches(), ["off (organization)", "off (organization)"]);
+    assert.equal(doc.querySelector("[data-private-toggle]"), null);
+
+    // The person turns asking back on: stored as their choice, and later defaults no longer move it.
+    await act(async () => doc.querySelectorAll(".el-enrich-menu-switch input")[0].click());
+    assert.equal(dom.window.localStorage.getItem(ASK_AGENT_STORAGE), "on");
+    assert.deepEqual(switches(), ["on", "off (organization)"]);
+    dom.window.localStorage.setItem(TEAM_DEFAULTS_STORAGE, "{broken");
+    await act(async () => dom.window.dispatchEvent(new dom.window.CustomEvent(TEAM_DEFAULTS_EVENT)));
+    assert.deepEqual(switches(), ["on", "off"], "a malformed value is ignored");
     await act(async () => root.unmount());
   } finally {
     restore();
