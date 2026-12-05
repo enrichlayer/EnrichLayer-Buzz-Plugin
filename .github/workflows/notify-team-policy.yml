@@ -1,0 +1,25 @@
+# Tells enrichlayer/buzz-plugins that main changed, so it can update its copy of the plugin policy.
+# Uses only the preinstalled gh CLI (no third-party actions to pin).
+name: Notify team policy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch enrich-layer-updated to enrichlayer/buzz-plugins
+        env:
+          GH_TOKEN: ${{ secrets.BUZZ_PLUGINS_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::BUZZ_PLUGINS_DISPATCH_TOKEN is not set; skipping the dispatch to enrichlayer/buzz-plugins."
+            exit 0
+          fi
+          gh api repos/enrichlayer/buzz-plugins/dispatches -f event_type=enrich-layer-updated
