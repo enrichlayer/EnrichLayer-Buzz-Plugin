@@ -1,16 +1,21 @@
 {
   "name": "enrich-layer-buzz-plugin",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "private": true,
-  "description": "Enrich Layer for Buzz. The plugin is manifest.json and plugin.js; there is no build step. This file only runs the tests.",
+  "description": "Enrich Layer for Buzz. src/ is the source; npm run build writes plugin.js (committed), which Buzz loads.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build": "tsc && vite build",
+    "typecheck": "tsc"
   },
   "devDependencies": {
+    "@buzz/author": "file:vendor/buzz-author-0.0.0-preview.1-89e2d15.tgz",
     "jsdom": "26.1.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.2.2"
   }
 }
