@@ -1,1 +1,83 @@
-# Enrich-Layer-Buzz-Plugin
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/enrich-layer-logotype-white.svg">
+  <img src="assets/enrich-layer-logotype.svg" alt="Enrich Layer" height="48">
+</picture>
+
+# Enrich Layer for Buzz
+
+An Enrich Layer integration for [Buzz](https://github.com/block/buzz-app), Block's chat app. Look up a person by work email or profile URL, or a company by name or website, without leaving Buzz.
+
+## What you can do
+
+- Look someone up from the Enrich Layer page in the sidebar. Paste a work email or a profile URL and press Look up. The profile opens in a panel: role, company, career history, education, skills, contact details and recent posts.
+- Look up a company by name or website (for example `Acme` or `acme.com`). Matching companies are listed with their logo, website, industry, size and location, and one opens in a panel. Company searches use no credits.
+- Look up people mentioned in a conversation. A message that contains a work email, a profile URL or a link to a company website gets a small Enrich Layer button under it. Nothing is looked up until you click it.
+- Ask your Buzz agent, for example "enrich jane@acme.com" or "look up the company acme.com". By default Buzz asks you to confirm before the agent spends credits on a person; company lookups are free and need no confirmation.
+- Keep a personal history of your lookups, people and companies. Opening someone you already looked up costs nothing.
+- Share person lookups with your Buzz community, if you turn it on. Company lookups are free and stay in your own history. Teammates then reuse each other's lookups instead of paying for them again.
+
+## Install
+
+Once Enrich Layer is listed in Buzz's plugin directory, add it from there.
+
+Until then, add it from GitHub. In Buzz, go to Settings, then Plugins, then Add. Choose a Git repository and enter:
+
+```
+https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin
+```
+
+with the branch `main`. Buzz shows what the plugin asks for before it installs. The only access it asks for is network requests to `https://api.enrichlayer.com`.
+
+## Add your API key
+
+1. Sign up at [enrichlayer.com](https://enrichlayer.com) and copy your API key from the dashboard.
+2. In Buzz, open Enrich Layer in the sidebar and paste the key into the card at the top of the page.
+
+Want 300 more free credits? Email charlesc at enrichlayer dot com from your new account.
+
+To change or remove the key later, use Settings on the Enrich Layer page.
+
+## Credits
+
+Each new person lookup uses Enrich Layer credits from your account. Company searches use none. The plugin shows what a lookup cost next to it, for example "Used 1 credit". Opening a profile from your history, or one your community shared, makes no request and uses no credits. Refresh asks Enrich Layer for fresh data and uses credits again.
+
+## Settings
+
+Open Settings on the Enrich Layer page.
+
+- **Enrich Layer API key.** Replace or remove your key.
+- **Ask before my agent looks someone up.** On by default. When your agent wants to look up someone new, Buzz shows a notice and the lookup runs only if you choose Look up. People already in your history are answered without asking.
+- **Share lookups with my community.** Off by default. See below.
+- **History.** Clear your history on this computer.
+
+## What is sent where
+
+- Lookups go to `https://api.enrichlayer.com` and nowhere else, through Buzz. The request carries your API key and the email, profile URL or company you looked up.
+- Your API key, your settings and your history stay in Buzz's local storage on this computer. They are not synced.
+- With sharing off, nothing is published to your Buzz community.
+- With sharing on, each lookup is published to your Buzz community through its relay: the email or profile URL you looked up, who looked it up and when, and the profile without its email addresses, phone numbers and posts. Those three stay in your own history and are never shared. To keep a single lookup to yourself, turn on Private before you look it up.
+
+## Terms and privacy
+
+The plugin collects nothing about you. It has no analytics and talks to no server other than Enrich Layer's API.
+
+Each lookup calls the Enrich Layer API, which is covered by the Enrich Layer [Terms of Use](https://enrichlayer.com/terms-of-use) and [Privacy Policy](https://enrichlayer.com/privacy-policy). You are responsible for having a lawful basis for the people you look up. A Data Processing Agreement is available from privacy@enrichlayer.com, and legal questions go to legal@enrichlayer.com.
+
+## Development
+
+The plugin is `manifest.json` and `plugin.js`, loaded by Buzz as they are. There is no build step. To run the tests (Node 22 or later):
+
+```sh
+npm install
+npm test
+```
+
+## Support
+
+For problems with the plugin, [open an issue](https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin/issues). For your Enrich Layer account or credits, email support@enrichlayer.com.
+
+## License
+
+Copyright 2026 Vertical Int, Inc. Licensed under the [PolyForm Internal Use License 1.0.0](LICENSE).
+
+The Work Sans font embedded in `plugin.js` is licensed separately under the SIL Open Font License 1.1 (`fonts/OFL.txt`).

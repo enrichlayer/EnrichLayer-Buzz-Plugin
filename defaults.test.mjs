@@ -1,0 +1,225 @@
+// Enrich Layer: the defaults a new install starts with (the agent asks before a lookup, team sharing is off) and the
+// Enrich Layer name and logo wherever a person sees them.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+import React from "react";
+import { act } from "react";
+import {
+  apply, ASK_AGENT_STORAGE, CONFIRM_TIMEOUT_MS, HISTORY_STORAGE, KEY_STORAGE, PAGE_ICON, TEAM_KIND, TEAM_SHARING_STORAGE, VIEW_STORAGE,
+  readAskAgent, readTeamSharing,
+} from "./plugin.js";
+
+{
+  const boot = new JSDOM("<!doctype html><html><body></body></html>");
+  globalThis.window = boot.window;
+  globalThis.document = boot.window.document;
+  globalThis.navigator ??= boot.window.navigator;
+}
+const { createRoot } = await import("react-dom/client");
+
+const fixture = JSON.parse(readFileSync(new URL("./fixtures/person.json", import.meta.url), "utf8"));
+const manifest = JSON.parse(readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
+const h = React.createElement;
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+function memoryStorage() {
+  const data = new Map([[KEY_STORAGE, "sk_test"]]);
+  return { getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k), clear: () => data.clear(), data };
+}
+
+/** Buzz as Enrich Layer sees it, with a relay whose outbox records what is published and notices that answer `choice`. */
+function fakeBuzz({ choice = "lookup", notices = true } = {}) {
+  const registered = { tools: {}, instructions: [], pages: [], panels: [], accessories: [] };
+  const requests = [];
+  const shown = [];
+  const sent = [];
+  const reads = [];
+  const session = {
+    viewer: "a".repeat(64),
+    outbox: { supports: (kind) => kind === TEAM_KIND, send: async (event) => { sent.push(event); return "id"; } },
+    readRemote: async (filters) => { reads.push(filters); return []; },
+  };
+  const connection = { status: "ready", scope: "community:me", session };
+  const ctx = {
+    react: React,
+    effect: () => {},
+    host: { request: async (req) => { requests.push(req); return { status: 200, headers: { "x-enrichlayer-credit-cost": "1" }, body: JSON.stringify(fixture) }; } },
+    relay: { subscribe: () => () => {}, snapshot: () => connection },
+    agents: { addTool: (tool) => { registered.tools[tool.name] = tool; }, addInstructions: (item) => registered.instructions.push(item) },
+    pages: { register: (page) => registered.pages.push(page) },
+    panels: { register: (panel) => registered.panels.push(panel) },
+    conversation: { registerAccessory: (accessory) => registered.accessories.push(accessory) },
+    reflect: { get: (name) => (name === "notices" && notices ? { show: async (content) => { shown.push(content); return choice; } } : undefined) },
+  };
+  return { ctx, registered, requests, shown, sent, reads };
+}
+
+function withStorage(fn) {
+  return async () => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const storage = memoryStorage();
+    Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true, writable: true });
+    try { await fn(storage); } finally {
+      if (previous) Object.defineProperty(globalThis, "localStorage", previous); else delete globalThis.localStorage;
+    }
+  };
+}
+
+function installDom() {
+  const dom = new JSDOM("<!doctype html><html><head></head><body><div id=root></div></body></html>", { url: "https://buzz.test/" });
+  const keys = ["window", "document", "navigator", "HTMLElement", "Node", "Event", "MouseEvent", "KeyboardEvent", "getComputedStyle", "localStorage"];
+  const previous = Object.fromEntries(keys.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  for (const k of keys) Object.defineProperty(globalThis, k, { value: k === "window" ? dom.window : dom.window[k], configurable: true, writable: true });
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  dom.window.localStorage.setItem(KEY_STORAGE, "sk_test");
+  return { dom, restore() { for (const k of keys) { if (previous[k]) Object.defineProperty(globalThis, k, previous[k]); else delete globalThis[k]; } dom.window.close(); } };
+}
+
+const call = (buzz, args) => buzz.registered.tools.enrich_contact.call({ signal: new AbortController().signal }, {}, args).then(JSON.parse);
+
+test("defaults: a new install asks before the agent looks someone up and does not share with the team", withStorage(async (storage) => {
+  assert.equal(readAskAgent(storage), true);
+  assert.equal(readTeamSharing(storage), false);
+  storage.setItem(ASK_AGENT_STORAGE, "off");
+  storage.setItem(TEAM_SHARING_STORAGE, "on");
+  assert.equal(readAskAgent(storage), false);
+  assert.equal(readTeamSharing(storage), true);
+  assert.equal(CONFIRM_TIMEOUT_MS, 120_000);
+}));
+
+test("ask before my agent looks someone up: the agent's new lookup waits for Look up in a Buzz notice, then runs", withStorage(async () => {
+  const buzz = fakeBuzz({ choice: "lookup" });
+  apply(buzz.ctx);
+  const out = await call(buzz, { identifier: "jane@acme.com" });
+  assert.equal(buzz.shown.length, 1);
+  assert.equal(buzz.shown[0].title, "Look up jane@acme.com with Enrich Layer?");
+  assert.match(buzz.shown[0].description, /credits from your Enrich Layer account/);
+  assert.deepEqual(buzz.shown[0].actions, [{ id: "cancel", label: "Cancel" }, { id: "lookup", label: "Look up", prominent: true }]);
+  assert.equal(buzz.requests.length, 1);
+  assert.equal(out.name, "Dana Whitfield");
+  assert.match(out.source, /saved to the owner's history only \(team sharing is off\)/);
+}));
+
+test("ask before my agent looks someone up: Cancel returns needs-confirmation and looks nothing up", withStorage(async (storage) => {
+  const buzz = fakeBuzz({ choice: "cancel" });
+  apply(buzz.ctx);
+  const out = await call(buzz, { identifier: "jane@acme.com" });
+  assert.equal(out.status, "needs-confirmation");
+  assert.equal(out.identifier, "jane@acme.com");
+  assert.match(out.message, /did not allow this lookup/);
+  assert.equal(buzz.requests.length, 0);
+  assert.equal(storage.getItem(HISTORY_STORAGE), null);
+}));
+
+test("ask before my agent looks someone up: a Buzz without notices returns needs-confirmation and says how to skip asking", withStorage(async () => {
+  const buzz = fakeBuzz({ notices: false });
+  apply(buzz.ctx);
+  const out = await call(buzz, { identifier: "jane@acme.com" });
+  assert.equal(out.status, "needs-confirmation");
+  assert.match(out.message, /Ask before my agent looks someone up/);
+  assert.equal(buzz.requests.length, 0);
+}));
+
+test("ask before my agent looks someone up: a person already in the history is answered without asking or a request", withStorage(async (storage) => {
+  storage.setItem(HISTORY_STORAGE, JSON.stringify([{ key: "email:jane@acme.com", kind: "email", value: "jane@acme.com", label: "jane@acme.com", at: Date.now() - 60_000, profile: fixture }]));
+  const buzz = fakeBuzz({ choice: "cancel" });
+  apply(buzz.ctx);
+  const out = await call(buzz, { identifier: "jane@acme.com" });
+  assert.equal(buzz.shown.length, 0);
+  assert.equal(buzz.requests.length, 0);
+  assert.equal(out.name, "Dana Whitfield");
+  assert.match(out.source, /^From the owner's Enrich Layer history/);
+  // refresh: true always asks: it would use credits.
+  const refreshed = await call(buzz, { identifier: "jane@acme.com", refresh: true });
+  assert.equal(refreshed.status, "needs-confirmation");
+  assert.match(buzz.shown[0].description, /for fresh data/);
+}));
+
+test("team sharing off: a lookup publishes nothing and reads nothing from the relay", withStorage(async () => {
+  const buzz = fakeBuzz({ choice: "lookup" });
+  apply(buzz.ctx);
+  await call(buzz, { identifier: "jane@acme.com" });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(buzz.requests.length, 1);
+  assert.deepEqual(buzz.sent, []);
+  assert.deepEqual(buzz.reads, []);
+}));
+
+test("team sharing off: the Team view explains how to turn it on, Private is hidden, and Settings turns sharing on", async () => {
+  const { dom, restore } = installDom();
+  try {
+    dom.window.localStorage.setItem(VIEW_STORAGE, "team");
+    const buzz = fakeBuzz();
+    apply(buzz.ctx);
+    const root = createRoot(dom.window.document.getElementById("root"));
+    await act(async () => root.render(h(buzz.registered.pages[0].component, {})));
+    await flush();
+    const doc = dom.window.document;
+    const off = doc.querySelector("[data-team-off]");
+    assert.ok(off, "the Team view says sharing is off");
+    assert.match(off.textContent, /Team sharing is off\. .*open Settings and turn on Share lookups with my community/);
+    assert.equal(doc.querySelector("[data-private-toggle]"), null, "Private means nothing while nothing is shared");
+    assert.deepEqual(buzz.reads, []);
+
+    const menu = doc.querySelector("details.el-enrich-menu");
+    await act(async () => { menu.open = true; menu.dispatchEvent(new dom.window.Event("toggle")); });
+    const switches = [...doc.querySelectorAll(".el-enrich-menu-switch")];
+    assert.deepEqual(switches.map((s) => s.querySelector(".el-enrich-menu-switch-label").textContent),
+      ["Ask before my agent looks someone up", "Share lookups with my community"]);
+    assert.deepEqual(switches.map((s) => s.querySelector("input").checked), [true, false]);
+    await act(async () => switches[1].querySelector("input").click());
+    await flush();
+    assert.equal(dom.window.localStorage.getItem(TEAM_SHARING_STORAGE), "on");
+    assert.equal(doc.querySelector("[data-team-off]"), null);
+    assert.ok(doc.querySelector("[data-private-toggle]"), "Private comes back with sharing");
+    assert.ok(buzz.reads.length > 0, "the Team view reads the community's lookups once sharing is on");
+    await act(async () => switches[0].querySelector("input").click());
+    assert.equal(dom.window.localStorage.getItem(ASK_AGENT_STORAGE), "off");
+    await act(async () => root.unmount());
+  } finally {
+    restore();
+  }
+});
+
+test("branding: Enrich Layer is the name people see, with the logo in the sidebar, the page header and the message button", async () => {
+  assert.equal(manifest.name, "Enrich Layer");
+  assert.equal(manifest.id, "enrichlayer.enrich");
+  assert.deepEqual(manifest.host, { networkOrigins: ["https://api.enrichlayer.com"] });
+  // Buzz draws a page icon that paints with currentColor as a mask in the sidebar's text colour (light and dark).
+  assert.match(decodeURIComponent(PAGE_ICON), /^data:image\/svg\+xml,<svg [^>]*viewBox="0 0 60 60" fill="currentColor">/);
+  const { dom, restore } = installDom();
+  try {
+    const buzz = fakeBuzz();
+    apply(buzz.ctx);
+    const page = buzz.registered.pages[0];
+    assert.equal(page.title, "Enrich Layer");
+    assert.equal(page.icon, PAGE_ICON);
+    assert.equal(buzz.registered.panels[0].title, "Enrich Layer");
+    assert.equal(buzz.registered.accessories[0].title, "Enrich Layer");
+    assert.match(buzz.registered.tools.enrich_contact.description, /^Enrich Layer: look up one person/);
+    const root = createRoot(dom.window.document.getElementById("root"));
+    await act(async () => root.render(h(page.component, {})));
+    const doc = dom.window.document;
+    const logo = doc.querySelector(".el-enrich-head h1.el-enrich-brand svg[role=img]");
+    assert.equal(logo.getAttribute("aria-label"), "Enrich Layer");
+    assert.equal(logo.querySelectorAll(".el-enrich-wordmark").length, 1, "the wordmark's colour follows Buzz's theme");
+    assert.equal(doc.querySelector('input[type="search"]').getAttribute("placeholder"), "Look up a person by work email or profile URL, or a company by name or website");
+    await act(async () => root.unmount());
+
+    // The button under a message: the logomark glyph, labelled with a short verb.
+    const accessory = buzz.registered.accessories[0];
+    const message = { id: "m1", content: "Ask jane@acme.com about it", pubkey: "b".repeat(64) };
+    const box = createRoot(doc.getElementById("root"));
+    await act(async () => box.render(h(accessory.component, { channelId: "chan-1", message, canOpen: () => true, open: () => false })));
+    await flush();
+    const button = doc.querySelector("[data-el-enrich-message] button");
+    assert.ok(button, "the message gets an Enrich Layer button");
+    assert.equal(button.getAttribute("aria-label"), "Enrich jane@acme.com");
+    assert.equal(button.querySelector("svg").getAttribute("viewBox"), "0 0 60 60");
+    await act(async () => box.unmount());
+  } finally {
+    restore();
+  }
+});

@@ -1,0 +1,28 @@
+tagline: Look up people by work email or profile URL, and companies by name or website, with Enrich Layer
+description: |
+  An Enrich Layer integration for Buzz. Look up a person by work email or
+  profile URL, or a company by name or website, from the Enrich Layer page,
+  the button under a message that mentions someone, or your Buzz agent. Profiles open in a panel and
+  are kept in your personal history, so opening someone again costs nothing.
+
+  Person lookups use your own Enrich Layer API key and credits; company
+  searches are free. The key and your
+  history stay on your computer, and requests go only to api.enrichlayer.com.
+  Your agent asks before it spends credits, and sharing person lookups with your
+  Buzz community is off until you turn it on.
+
+  Use of the Enrich Layer API is covered by the Enrich Layer
+  [Terms of Use](https://enrichlayer.com/terms-of-use) and
+  [Privacy Policy](https://enrichlayer.com/privacy-policy).
+category: developer-tools-and-integrations
+tags: [contacts, enrichment, people, companies]
+setup:
+  - title: Get an API key
+    detail: Sign up at enrichlayer.com and copy your Enrich Layer API key from the dashboard.
+  - title: Add the key
+    detail: Open Enrich Layer in the sidebar and paste the key into the card at the top of the page.
+  - title: Look someone up
+    detail: Paste a work email, a profile URL or a company name or website and press Look up, or ask your agent to enrich someone.
+links:
+  docs: https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin#readme
+  support: https://github.com/enrichlayer/Enrich-Layer-Buzz-Plugin/issues
