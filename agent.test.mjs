@@ -176,7 +176,10 @@ test("page: search adds to the top of the history and opens the profile in the p
     const toolbar = page$.querySelector(".el-enrich-toolbar");
     assert.ok(toolbar.querySelector('form[role="search"] label.el-enrich-search > svg + input[type="search"]'), "the icon sits inside the field");
     assert.equal(toolbar.querySelector('form[role="search"] button[type="submit"]').textContent, "Look up");
-    assert.equal(toolbar.querySelector("details.el-enrich-menu > summary").textContent, "Settings");
+    const summary = toolbar.querySelector(".el-enrich-tools details.el-enrich-menu > summary");
+    assert.deepEqual([summary.getAttribute("aria-label"), summary.getAttribute("title"), summary.textContent], ["Settings", "Settings", ""], "Settings is a gear icon button");
+    assert.deepEqual([...toolbar.querySelectorAll(".el-enrich-tools .el-enrich-segmented button")].map((b) => [b.getAttribute("aria-label"), b.title, b.textContent]),
+      [["Your lookups", "Your lookups", ""], ["Team lookups", "Team lookups", ""]], "Your lookups | Team lookups are icons with tooltips");
     assert.equal(doc.querySelector(".el-enrich-caption h2").textContent, "History · 1");
     assert.deepEqual([...doc.querySelectorAll(".el-enrich-list-head span")].map((n) => n.textContent), ["", "Name", "Title or website", "Company or size", "Profile, email or location", "Looked up"]);
     assert.deepEqual([...doc.querySelector(".el-enrich-item").children].map((n) => n.className.split(" ")[0]),
@@ -368,7 +371,7 @@ test("styles: the page is full width and the search field has one focus ring", (
   // The pill's border is the ring; the input inside it never draws its own outline, even when focus-visible.
   assert.match(rule(".el-enrich-search:focus-within"), /border-color: var\(--border-focus/);
   assert.match(rule(".el-enrich-search input:focus-visible"), /outline: none !important/);
-  assert.match(rule(":focus-visible { outline: 2px"), /:is\(button, a, summary, \[role=button\]\)/);
+  assert.match(rule(":focus-visible { outline: 2px"), /:is\(button:not\(\.el-enrich-host-button button, \.el-enrich-host-menu button\), a, summary, \[role=button\]\)/);
   assert.doesNotMatch(rule(":focus-visible { outline: 2px"), /input/);
 });
 
