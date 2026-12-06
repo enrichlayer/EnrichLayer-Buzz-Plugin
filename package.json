@@ -1,21 +1,27 @@
 {
   "name": "enrich-layer-buzz-plugin",
-  "version": "1.22.0",
+  "version": "1.22.1",
   "private": true,
   "description": "Enrich Layer for Buzz. src/ is the source; npm run build writes plugin.js (committed), which Buzz loads.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node -e \"if (!require('fs').readdirSync('test').some((f) => /\\.test\\.(mjs|ts)$/.test(f))) { console.error('No test files in test/.'); process.exit(1); }\" && node --test \"test/*.test.mjs\" \"test/*.test.ts\"",
     "build": "tsc && vite build",
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p test"
   },
   "devDependencies": {
     "@buzz/author": "file:vendor/buzz-author-0.0.0-preview.1-89e2d15.tgz",
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^24.19.4",
+    "@types/react-dom": "~19.2.7",
     "jsdom": "26.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "7.0.2",
     "vite": "8.2.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
