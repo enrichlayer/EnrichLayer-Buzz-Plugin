@@ -10,7 +10,7 @@ Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](h
 ## Features
 
 - Person lookup by work email or profile URL: role, company, career history, education, skills and contact details.
-- Company lookup by website or name, with full company profiles: about, details, headcount and growth, offices, funding, acquisitions, similar companies and recent posts. Company searches use no credits.
+- Company lookup by website or name, with full company profiles: about, details, headcount and growth, offices, funding, acquisitions, similar companies and recent posts. A website is looked up as its root domain, so `https://www.acme.com/pricing` finds the company behind `acme.com`.
 - An Enrich Layer button under messages that mention a work email, a profile URL or a company website.
 - Ask your Buzz agent to enrich a person or a company.
 - A personal history of your lookups. Opening a saved profile again costs nothing.
@@ -19,7 +19,7 @@ Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](h
 ## How to use it
 
 - Look someone up from the Enrich Layer page in the sidebar. Paste a work email or a profile URL and press Look up. The profile opens in a panel: role, company, career history, education, skills, contact details and recent posts.
-- Look up a company by name or website (for example `Acme` or `acme.com`). Matching companies are listed with their logo, website, industry, size and location, and one opens in a panel with the company's full profile. Company searches use no credits.
+- Look up a company by name or website (for example `Acme` or `acme.com`). A name lists the matching companies with their logo, website, industry, size and location, and one opens in a panel with the company's full profile. A website opens the one company it belongs to.
 - Look up people mentioned in a conversation. A message that contains a work email, a profile URL or a link to a company website gets a small Enrich Layer button under it. Nothing is looked up until you click it.
 - Ask your Buzz agent, for example "enrich jane@acme.com" or "look up the company acme.com". By default Buzz asks you to confirm before the agent spends credits on a person; company lookups need no confirmation.
 - Keep a personal history of your lookups, people and companies. Opening someone you already looked up costs nothing.
@@ -35,7 +35,7 @@ Until then, add it from GitHub. In Buzz, go to Settings, then Plugins, then Add.
 https://github.com/enrichlayer/EnrichLayer-Buzz-Plugin
 ```
 
-with the branch `main`. Buzz shows what the plugin asks for before it installs. The only access it asks for is network requests to `https://api.enrichlayer.com`.
+with the branch `main`. Buzz shows what the plugin asks for before it installs. The only access it asks for is network requests to `https://api.enrichlayer.com` and `https://enrichlayer.com`.
 
 ## Add your API key
 
@@ -50,7 +50,7 @@ Just signed up? Email charlesc at enrichlayer dot com from your new account and 
 
 ## Credits
 
-Each new person lookup uses Enrich Layer credits from your account. Company searches use none. The plugin shows what a lookup cost next to it, for example "Used 1 credit". Opening a profile from your history, or one your community shared, makes no request and uses no credits. Refresh asks Enrich Layer for fresh data and uses credits again.
+Each new person lookup uses Enrich Layer credits from your account. A company search by name uses none; looking up a company by its website uses 2, and its full profile 1. The plugin shows what a lookup cost next to it, for example "Used 1 credit". Opening a profile from your history, or one your community shared, makes no request and uses no credits. Refresh asks Enrich Layer for fresh data and uses credits again.
 
 ## Settings
 
@@ -65,7 +65,7 @@ Your organization can choose the starting values of Ask before my agent looks so
 
 ## What is sent where
 
-- Lookups go to `https://api.enrichlayer.com` and nowhere else, through Buzz. The request carries your API key and the email, profile URL or company you looked up.
+- Lookups go to `https://api.enrichlayer.com` and `https://enrichlayer.com` (a website's company) and nowhere else, through Buzz. The request carries your API key and the email, profile URL or company you looked up.
 - Your API key, your settings and your history stay in Buzz's local storage on this computer. They are not synced.
 - Sharing is on by default: each lookup is published to your Buzz community through its relay: the email or profile URL you looked up, who looked it up and when, and the profile without its email addresses, phone numbers and posts. Those three stay in your own history and are never shared. To keep a single lookup to yourself, press Don't share this lookup (the incognito button next to Look up) before you look it up.
 - With sharing turned off in Settings, nothing is published to your Buzz community.
