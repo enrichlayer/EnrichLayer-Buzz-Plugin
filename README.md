@@ -5,12 +5,12 @@
 
 # Enrich Layer for Buzz
 
-Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](https://github.com/block/buzz-app), Block's chat app. Do a person lookup by work email or profile URL, or a company lookup by website or name, and read the result in a panel without leaving the conversation.
+Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](https://github.com/block/buzz-app), Block's chat app. Do a person lookup by work email or profile URL, or a company lookup by website, and read the result in a panel without leaving the conversation.
 
 ## Features
 
 - Person lookup by work email or profile URL: role, company, career history, education, skills and contact details.
-- Company lookup by website or name, with full company profiles: about, details, headcount and growth, offices, funding, acquisitions, similar companies and recent posts. A website is looked up as its root domain, so `https://www.acme.com/pricing` finds the company behind `acme.com`.
+- Company lookup by website, with full company profiles: about, details, headcount and growth, offices, funding, acquisitions, similar companies and recent posts. A website is looked up as its root domain, so `https://www.acme.com/pricing` finds the company behind `acme.com`.
 - An Enrich Layer button under messages that mention a work email, a profile URL or a company website.
 - Ask your Buzz agent to enrich a person or a company.
 - A personal history of your lookups. Opening a saved profile again costs nothing.
@@ -19,7 +19,7 @@ Enrich Layer for Buzz adds contact enrichment and company enrichment to [Buzz](h
 ## How to use it
 
 - Look someone up from the Enrich Layer page in the sidebar. Paste a work email or a profile URL and press Look up. The profile opens in a panel: role, company, career history, education, skills, contact details and recent posts.
-- Look up a company by name or website (for example `Acme` or `acme.com`). A name lists the matching companies with their logo, website, industry, size and location, and one opens in a panel with the company's full profile. A website opens the one company it belongs to.
+- Look up a company by its website (for example `acme.com`, or a link to any page of it). It opens the one company the website belongs to in a panel, with the company's full profile. A company is looked up by its website only, not by name.
 - Look up people mentioned in a conversation. A message that contains a work email, a profile URL or a link to a company website gets a small Enrich Layer button under it. Nothing is looked up until you click it.
 - Ask your Buzz agent, for example "enrich jane@acme.com" or "look up the company acme.com". By default Buzz asks you to confirm before the agent spends credits on a person; company lookups need no confirmation.
 - Keep a personal history of your lookups, people and companies. Opening someone you already looked up costs nothing.
@@ -50,7 +50,7 @@ Just signed up? Email charlesc at enrichlayer dot com from your new account and 
 
 ## Credits
 
-Each new person lookup uses Enrich Layer credits from your account. A company search by name uses none; looking up a company by its website uses 2, and its full profile 1. The plugin shows what a lookup cost next to it, for example "Used 1 credit". Opening a profile from your history, or one your community shared, makes no request and uses no credits. Refresh asks Enrich Layer for fresh data and uses credits again.
+Each new person lookup uses Enrich Layer credits from your account. Looking up a company by its website uses 2, and its full profile 1. The plugin shows what a lookup cost next to it, for example "Used 1 credit". Opening a profile from your history, or one your community shared, makes no request and uses no credits. Refresh asks Enrich Layer for fresh data and uses credits again.
 
 ## Settings
 
